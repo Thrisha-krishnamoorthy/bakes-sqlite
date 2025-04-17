@@ -13,6 +13,7 @@ import { formatCurrency } from '../utils/formatters';
 import MapAddress from '../components/GoogleMapAddress';
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { calculateShippingCharge } from '../utils/shipping';
+import { persistentEncodeOrderId } from '../utils/idEncoder';
 
 // Remove or comment out the Google Maps API key section
 // const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -137,12 +138,29 @@ const Checkout = () => {
       return;
     }
 
-    // Validate address if delivery method is selected
+    // Enhanced validation for delivery address
     if (deliveryMethod === 'delivery') {
-      if (!customerInfo.address.street || !customerInfo.address.city || !customerInfo.address.state || !customerInfo.address.postalCode) {
+      const missingFields = [];
+      if (!customerInfo.address.street) missingFields.push('Street Address');
+      if (!customerInfo.address.city) missingFields.push('City');
+      if (!customerInfo.address.state) missingFields.push('State');
+      if (!customerInfo.address.postalCode) missingFields.push('Postal Code');
+
+      if (missingFields.length > 0) {
         toast({
           title: 'Address Required',
-          description: 'Please provide a complete delivery address',
+          description: `Please provide the following required fields: ${missingFields.join(', ')}`,
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Validate postal code format (assuming Indian postal code format)
+      const postalCodeRegex = /^\d{6}$/;
+      if (!postalCodeRegex.test(customerInfo.address.postalCode)) {
+        toast({
+          title: 'Invalid Postal Code',
+          description: 'Please enter a valid 6-digit postal code',
           variant: 'destructive',
         });
         return;
@@ -192,8 +210,11 @@ const Checkout = () => {
       // Clear cart
       clearCart();
 
-      // Navigate to confirmation page
-      navigate(`/order-confirmation/${response.order_id}`);
+      // Generate encoded order ID for the URL
+      const encodedOrderId = persistentEncodeOrderId(response.order_id);
+      
+      // Navigate to confirmation page with encoded ID
+      navigate(`/order-confirmation/${encodedOrderId}`);
     } catch (error) {
       console.error('Error placing order:', error);
       toast({
@@ -346,7 +367,10 @@ const Checkout = () => {
                 {/* Delivery Address */}
                 {deliveryMethod === 'delivery' && (
                   <div className="bg-card p-8 rounded-xl shadow-md">
-                    <h2 className="text-3xl font-serif font-semibold mb-6">Delivery Address</h2>
+                    <h2 className="text-3xl font-serif font-semibold mb-6">
+                      Delivery Address
+                      <span className="text-red-500 ml-1">*</span>
+                    </h2>
                     <MapAddress
                       initialAddress={customerInfo.address}
                       onAddressSelect={(address) =>
@@ -364,9 +388,13 @@ const Checkout = () => {
                         }))
                       }
                     />
-                    <div className="mt-6 grid gap-6">
+                    
+                    <div className="grid gap-6 mt-6">
                       <div>
-                        <label className="block text-lg font-medium mb-2">Street Address</label>
+                        <label className="block text-lg font-medium mb-2">
+                          Street Address
+                          <span className="text-red-500 ml-1">*</span>
+                        </label>
                         <input
                           type="text"
                           value={customerInfo.address.street}
@@ -376,13 +404,19 @@ const Checkout = () => {
                               address: { ...prev.address, street: e.target.value },
                             }))
                           }
-                          className="w-full p-4 rounded-lg border border-border text-lg"
+                          className={`w-full p-4 rounded-lg border ${
+                            !customerInfo.address.street ? 'border-red-300' : 'border-border'
+                          } text-lg`}
                           required
+                          placeholder="Enter your street address"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-6">
                         <div>
-                          <label className="block text-lg font-medium mb-2">City</label>
+                          <label className="block text-lg font-medium mb-2">
+                            City
+                            <span className="text-red-500 ml-1">*</span>
+                          </label>
                           <input
                             type="text"
                             value={customerInfo.address.city}
@@ -392,12 +426,18 @@ const Checkout = () => {
                                 address: { ...prev.address, city: e.target.value },
                               }))
                             }
-                            className="w-full p-4 rounded-lg border border-border text-lg"
+                            className={`w-full p-4 rounded-lg border ${
+                              !customerInfo.address.city ? 'border-red-300' : 'border-border'
+                            } text-lg`}
                             required
+                            placeholder="Enter your city"
                           />
                         </div>
                         <div>
-                          <label className="block text-lg font-medium mb-2">State</label>
+                          <label className="block text-lg font-medium mb-2">
+                            State
+                            <span className="text-red-500 ml-1">*</span>
+                          </label>
                           <input
                             type="text"
                             value={customerInfo.address.state}
@@ -407,13 +447,19 @@ const Checkout = () => {
                                 address: { ...prev.address, state: e.target.value },
                               }))
                             }
-                            className="w-full p-4 rounded-lg border border-border text-lg"
+                            className={`w-full p-4 rounded-lg border ${
+                              !customerInfo.address.state ? 'border-red-300' : 'border-border'
+                            } text-lg`}
                             required
+                            placeholder="Enter your state"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-lg font-medium mb-2">Postal Code</label>
+                        <label className="block text-lg font-medium mb-2">
+                          Postal Code
+                          <span className="text-red-500 ml-1">*</span>
+                        </label>
                         <input
                           type="text"
                           value={customerInfo.address.postalCode}
@@ -423,10 +469,22 @@ const Checkout = () => {
                               address: { ...prev.address, postalCode: e.target.value },
                             }))
                           }
-                          className="w-full p-4 rounded-lg border border-border text-lg"
+                          className={`w-full p-4 rounded-lg border ${
+                            !customerInfo.address.postalCode ? 'border-red-300' : 'border-border'
+                          } text-lg`}
                           required
+                          placeholder="Enter your postal code"
                         />
                       </div>
+                      {(deliveryMethod === 'delivery' && 
+                        (!customerInfo.address.street || 
+                         !customerInfo.address.city || 
+                         !customerInfo.address.state || 
+                         !customerInfo.address.postalCode)) && (
+                        <div className="text-red-500 text-sm mt-2">
+                          Please fill in all required address fields for delivery
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

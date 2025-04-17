@@ -4,7 +4,7 @@ export interface Product {
   price: number;
   description: string;
   longDescription?: string;
-  image: string; // Will map to image_url in database
+  image: string; // Base64 data URL or fallback image URL
   category: string;
   featured?: boolean;
   ingredients?: string[];

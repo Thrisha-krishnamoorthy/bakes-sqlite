@@ -63,8 +63,8 @@ export const fetchProducts = async (): Promise<Product[]> => {
       longDescription: product.description || '',
       price: parseFloat(product.price),
       category: product.category,
-      image: product.image_url || "https://images.unsplash.com/photo-1608198093002-ad4e005484ec?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2532&q=80",
-      quantity: product.quantity,
+      image: product.image_data ? `data:image/jpeg;base64,${product.image_data}` : "https://images.unsplash.com/photo-1608198093002-ad4e005484ec?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2532&q=80",
+      quantity: parseFloat(product.quantity),
       inStock: product.status === 'in_stock',
       ingredients: [],
       allergens: []

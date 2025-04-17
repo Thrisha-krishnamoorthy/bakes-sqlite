@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../hooks/use-toast';
 import { fetchUserOrders } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { persistentEncodeOrderId } from '../utils/idEncoder';
 
 interface OrderProduct {
   product_id: number;
@@ -165,6 +166,11 @@ const MyOrders = () => {
     );
   };
   
+  // Function to get encoded order ID for URL
+  const getEncodedOrderId = (orderId: number): string => {
+    return persistentEncodeOrderId(orderId);
+  };
+  
   return (
     <ProtectedRoute>
       <Navbar />
@@ -204,6 +210,7 @@ const MyOrders = () => {
               {orders.map((order) => {
                 const { icon, color } = getStatusIcon(order.order_status);
                 const statusProgress = getStatusProgress(order.order_status);
+                const encodedOrderId = getEncodedOrderId(order.order_id);
                 
                 return (
                   <div
@@ -244,7 +251,7 @@ const MyOrders = () => {
                         </span>
                       </div>
                       
-                      <Link to={`/order/${order.order_id}`} className="text-primary font-medium text-sm flex items-center">
+                      <Link to={`/order/${encodedOrderId}`} className="text-primary font-medium text-sm flex items-center">
                         View Details <ArrowRight className="ml-1 h-4 w-4" />
                       </Link>
                     </div>

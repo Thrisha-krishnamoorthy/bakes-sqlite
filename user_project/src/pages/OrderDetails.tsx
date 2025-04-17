@@ -7,12 +7,13 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../hooks/use-toast';
 import { fetchOrderDetails } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { persistentDecodeOrderId } from '../utils/idEncoder';
 
 interface OrderProduct {
   product_id: number;
   product_name: string;
   product_status: string;
-  image_url: string;
+  image_data: string;
   quantity: number;
   price: number;
 }
@@ -27,7 +28,7 @@ interface OrderDetail {
 }
 
 const OrderDetails = () => {
-  const { id } = useParams<{ id: string }>();
+  const { encodedId } = useParams<{ encodedId: string }>();
   const [orderDetails, setOrderDetails] = useState<OrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
@@ -35,11 +36,23 @@ const OrderDetails = () => {
   
   useEffect(() => {
     const loadOrderDetails = async () => {
-      if (!id) return;
+      if (!encodedId) return;
+      
+      // Decode the UUID to get the actual order ID
+      const actualOrderId = persistentDecodeOrderId(encodedId);
+      if (!actualOrderId) {
+        toast({
+          title: "Error",
+          description: "Invalid order ID",
+          variant: "destructive"
+        });
+        setIsLoading(false);
+        return;
+      }
       
       try {
         setIsLoading(true);
-        const data = await fetchOrderDetails(parseInt(id));
+        const data = await fetchOrderDetails(actualOrderId);
         setOrderDetails(data);
       } catch (error) {
         console.error('Error fetching order details:', error);
@@ -54,7 +67,7 @@ const OrderDetails = () => {
     };
     
     loadOrderDetails();
-  }, [id, toast]);
+  }, [encodedId, toast]);
   
   // Get status number for progress visualization
   const getStatusNumber = (status: string): number => {
@@ -114,7 +127,7 @@ const OrderDetails = () => {
             <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
             <h1 className="text-2xl font-medium mb-4">Order Not Found</h1>
             <p className="text-muted-foreground mb-6">
-              We couldn't find an order with the ID: {id}
+              We couldn't find the order you're looking for.
             </p>
             <Link
               to="/"
@@ -242,7 +255,7 @@ const OrderDetails = () => {
                     <div key={product.product_id} className="flex items-center border-b pb-4">
                       <div className="w-16 h-16 rounded-md overflow-hidden mr-4">
                         <img 
-                          src={product.image_url || '/placeholder-product.jpg'} 
+                          src={product.image_data ? `data:image/jpeg;base64,${product.image_data}` : '/placeholder-product.jpg'} 
                           alt={product.product_name} 
                           className="w-full h-full object-cover"
                         />

@@ -4,6 +4,9 @@ from mysql.connector import Error
 import bcrypt
 from flask_cors import CORS
 import os
+import base64
+from datetime import datetime
+from decimal import Decimal
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -98,9 +101,25 @@ def get_products():
 
     try:
         cursor = connection.cursor(dictionary=True)
-        query = "SELECT * FROM products"
+        query = "SELECT product_id, name, description, price, image_data, category, quantity, status FROM products"
         cursor.execute(query)
         products = cursor.fetchall()
+        
+        # Process each product to handle different data types
+        for product in products:
+            for key, value in product.items():
+                if value is None:
+                    continue
+                if key == 'image_data' and value:
+                    # Convert binary image data to base64
+                    product[key] = base64.b64encode(value).decode('utf-8')
+                elif isinstance(value, (int, float, Decimal)):
+                    product[key] = float(value)
+                elif isinstance(value, datetime):
+                    product[key] = value.isoformat()
+                elif isinstance(value, str):
+                    product[key] = value
+        
         print(f"Found {len(products)} products")  # Debug log
         cursor.close()
         connection.close()
@@ -285,10 +304,10 @@ def add_product():
 
     name = data.get('name')
     description = data.get('description')
-    price = float(data.get('price'))  # Ensure price is float
-    image_url = data.get('image_url', '')
+    price = float(data.get('price'))
+    image_data = data.get('image_data')  # This should be base64 encoded string
     category = data.get('category')
-    quantity = int(data.get('quantity'))  # Ensure quantity is integer
+    quantity = float(data.get('quantity'))
 
     connection = get_db_connection()
     if not connection:
@@ -298,14 +317,23 @@ def add_product():
         cursor = connection.cursor()
         query = """
             INSERT INTO products 
-            (name, description, price, image_url, category, quantity, status) 
+            (name, description, price, image_data, category, quantity, status) 
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
+        
+        # Convert base64 string to binary if image_data is provided
+        binary_image = None
+        if image_data:
+            try:
+                binary_image = base64.b64decode(image_data)
+            except Exception as e:
+                return jsonify({"error": f"Invalid image data: {str(e)}"}), 400
+        
         values = (
             name, 
             description, 
             price, 
-            image_url, 
+            binary_image,
             category, 
             quantity, 
             'in_stock' if quantity > 0 else 'out_of_stock'
@@ -343,7 +371,7 @@ def fetch_orders_by_email(email):
         SELECT o.order_id, o.order_status, o.total_price, o.payment_status, 
                o.delivery_type, o.delivery_address, o.map_link,
                oi.product_id, p.name AS product_name, p.status AS product_status,
-               p.image_url, oi.quantity, oi.price as item_price,
+               p.image_data, oi.quantity, oi.price as item_price,
                o.created_at as date
         FROM orders o
         JOIN order_items oi ON o.order_id = oi.order_id
@@ -370,22 +398,28 @@ def fetch_orders_by_email(email):
                     'delivery_type': item['delivery_type'],
                     'delivery_address': item['delivery_address'],
                     'map_link': item['map_link'],
-                    'date': item['date'].strftime('%Y-%m-%d %H:%M:%S'),
+                    'date': item['date'].isoformat() if item['date'] else None,
                     'products': []
                 }
+            
+            # Handle product image if it's binary
+            image_data = item['image_data']
+            if isinstance(image_data, bytes):
+                image_data = base64.b64encode(image_data).decode('utf-8')
             
             orders[order_id]['products'].append({
                 'product_id': item['product_id'],
                 'product_name': item['product_name'],
                 'product_status': item['product_status'],
-                'image_url': item['image_url'],
-                'quantity': item['quantity'],
+                'image_data': image_data,
+                'quantity': int(item['quantity']),
                 'price': float(item['item_price'])
             })
         
         return jsonify(list(orders.values())), 200
         
     except Exception as e:
+        print(f"Error fetching orders: {str(e)}")
         return jsonify({"error": str(e)}), 500
     finally:
         cursor.close()
@@ -413,7 +447,7 @@ def fetch_order_details(order_id):
         query = """
         SELECT o.order_id, o.order_status, o.total_price, o.payment_status, o.created_at as date,
                o.delivery_type, o.delivery_address, o.map_link,
-               oi.product_id, p.name AS product_name, p.status AS product_status, p.image_url,
+               oi.product_id, p.name AS product_name, p.status AS product_status, p.image_data,
                oi.quantity, oi.price as item_price
         FROM orders o
         LEFT JOIN order_items oi ON o.order_id = oi.order_id
@@ -452,11 +486,16 @@ def fetch_order_details(order_id):
 
         for row in order_details:
             if row['product_id'] is not None:  # Check if product exists
+                # Handle binary image data
+                image_data = row['image_data']
+                if isinstance(image_data, bytes):
+                    image_data = base64.b64encode(image_data).decode('utf-8')
+                
                 order_info["products"].append({
                     "product_id": row['product_id'],
                     "product_name": row['product_name'],
                     "product_status": row['product_status'],
-                    "image_url": row['image_url'],
+                    "image_data": image_data,
                     "quantity": row['quantity'],
                     "price": float(row['item_price'])
                 })

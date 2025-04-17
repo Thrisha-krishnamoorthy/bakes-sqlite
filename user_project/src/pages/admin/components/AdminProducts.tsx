@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { PlusCircle, Edit, X, CheckCircle, ImagePlus } from 'lucide-react';
 import { products, categories } from '@/utils/data';
@@ -67,6 +66,29 @@ const AdminProducts = () => {
       title: "Success",
       description: "Product updated successfully",
     });
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64String = reader.result as string;
+          // Remove the data:image/* prefix as the backend expects pure base64
+          const base64Data = base64String.split(',')[1];
+          setNewProductImage(base64Data);
+        };
+        reader.readAsDataURL(file);
+      } catch (error) {
+        console.error('Error processing image:', error);
+        toast({
+          title: "Error",
+          description: "Failed to process image",
+          variant: "destructive"
+        });
+      }
+    }
   };
 
   return (
@@ -272,18 +294,25 @@ const AdminProducts = () => {
               
               <div>
                 <label htmlFor="productImage" className="block text-sm font-medium mb-1">
-                  Image URL
+                  Product Image
                 </label>
                 <div className="flex space-x-2">
                   <Input
                     id="productImage"
-                    value={newProductImage}
-                    onChange={(e) => setNewProductImage(e.target.value)}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
                     className="w-full"
                   />
-                  <button className="flex-shrink-0 p-2 border border-input rounded-md text-muted-foreground hover:bg-muted">
-                    <ImagePlus className="h-5 w-5" />
-                  </button>
+                  {newProductImage && (
+                    <div className="w-16 h-16 rounded-md overflow-hidden">
+                      <img
+                        src={`data:image/jpeg;base64,${newProductImage}`}
+                        alt="Product preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
               

@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -35,8 +34,8 @@ const App = () => (
               <Route path="/product/:id" element={<ProductDetail />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />
-              <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
-              <Route path="/order/:id" element={<OrderDetails />} />
+              <Route path="/order-confirmation/:encodedId" element={<OrderConfirmation />} />
+              <Route path="/order/:encodedId" element={<OrderDetails />} />
               <Route path="/my-orders" element={<MyOrders />} />
               {/* Redirect from /orders to /my-orders */}
               <Route path="/orders" element={<Navigate to="/my-orders" replace />} />

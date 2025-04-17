@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { CheckCircle, ArrowRight, Truck, Calendar, Store } from 'lucide-react';
@@ -9,9 +8,10 @@ import Footer from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../hooks/use-toast';
 import { formatCurrency } from '../utils/formatters';
+import { persistentDecodeOrderId } from '../utils/idEncoder';
 
 const OrderConfirmation = () => {
-  const { id } = useParams<{ id: string }>();
+  const { encodedId } = useParams<{ encodedId: string }>();
   const [order, setOrder] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showConfetti, setShowConfetti] = useState(true);
@@ -28,15 +28,18 @@ const OrderConfirmation = () => {
       setShowConfetti(false);
     }, 15000);
     
+    // Decode the order ID from the UUID
+    const actualOrderId = encodedId && persistentDecodeOrderId(encodedId);
+    
     // For now, create a mock order since we don't have an endpoint to fetch a specific order
     const createMockOrder = () => {
       setIsLoading(true);
       
       setTimeout(() => {
         // Create a mock order using the order ID from the URL
-        if (id) {
+        if (actualOrderId) {
           const mockOrder = {
-            id: id,
+            id: actualOrderId,
             status: 'order confirmation',
             date: new Date().toISOString(),
             deliveryMethod: Math.random() > 0.5 ? 'delivery' : 'pickup',
@@ -67,15 +70,15 @@ const OrderConfirmation = () => {
     createMockOrder();
     
     // Display a success toast notification
-    if (id) {
+    if (actualOrderId) {
       toast({
         title: "Order Placed Successfully!",
-        description: `Your order #${id} has been received and is being processed.`,
+        description: `Your order #${actualOrderId} has been received and is being processed.`,
       });
     }
     
     return () => clearTimeout(timer);
-  }, [id, user, toast]);
+  }, [encodedId, user, toast]);
   
   // Loading state
   if (isLoading) {
@@ -106,7 +109,7 @@ const OrderConfirmation = () => {
           <div className="max-w-2xl mx-auto bg-white border border-border rounded-lg p-8 text-center">
             <h1 className="text-2xl font-medium mb-4">Order Not Found</h1>
             <p className="text-muted-foreground mb-6">
-              We couldn't find an order with the ID: {id}
+              We couldn't find an order with the ID: {encodedId}
             </p>
             <Link
               to="/"
