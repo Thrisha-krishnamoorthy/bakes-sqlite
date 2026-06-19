@@ -9,19 +9,29 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Check if we're on a protected page
-    if (window.location.pathname.includes("dashboard.html") || window.location.pathname.includes("products.html") || window.location.pathname.includes("orders.html")) {
+    const path = window.location.pathname;
+    const isProtectedPage = path.includes("dashboard.html") || path.includes("products.html") || path.includes("orders.html");
+    const isLoginPage = path.includes("index.html") || path === "/" || path.endsWith("/admin/") || path.endsWith("/admin");
+
+    if (isProtectedPage) {
         if (localStorage.getItem("adminLoggedIn") !== "true") {
             window.location.href = "index.html";
             return;
         }
         initLogoutButton();
         attachEventListeners();
-        loadProductsFromBackend();
-        loadOrdersFromStorage();
+        // Only load products on the products page
+        if (path.includes("products.html")) {
+            loadProductsFromBackend();
+        }
+        // Only load orders from localStorage on the orders page (orders.html has its own fetch)
+        if (path.includes("orders.html")) {
+            loadOrdersFromStorage();
+        }
     }
-    
+
     // If we're on login page and already logged in, redirect to dashboard
-    if (window.location.pathname.includes("index.html") && localStorage.getItem("adminLoggedIn") === "true") {
+    if (isLoginPage && localStorage.getItem("adminLoggedIn") === "true") {
         window.location.href = "dashboard.html";
         return;
     }
@@ -484,9 +494,14 @@ function openUpdateForm(product) {
                 
                 <div class="form-group">
                     <label for="category-${product.product_id}">Category:</label>
-                    <select id="category-${product.product_id}" value="${product.category}" required><option value="Pastries">Pastries</option>
-                <option value="Artisan breads">Artisan Breads</option>
-                <option value="Cookies & Treats">Cookies & Treats</option>
+                <select id="category-${product.product_id}" name="category" required>
+                <option value="Lakshmi">Lakshmi</option>
+                <option value="Karthikeya">Karthikeya</option>
+                <option value="Ganesha">Ganesha</option>
+                <option value="Vishnu">Vishnu</option>
+                <option value="Shiva">Shiva</option>
+                <option value="Parvati">Parvati</option>
+                <option value="Hanuman">Hanuman</option>
             </select>
                 </div>
                 
@@ -642,10 +657,14 @@ function deleteProductFromBackend(productId) {
     });
 }
 
-document.getElementById('addProductBtn').addEventListener('click', (e) => {
-    e.preventDefault();
-    openAddProductForm();
-});
+// Attach addProductBtn listener only when the button exists (products page)
+const _addProductBtnTop = document.getElementById('addProductBtn');
+if (_addProductBtnTop) {
+    _addProductBtnTop.addEventListener('click', (e) => {
+        e.preventDefault();
+        openAddProductForm();
+    });
+}
 
 document.addEventListener("DOMContentLoaded", function () {
     const addProductBtn = document.getElementById("addProductBtn"); // Button to open modal
@@ -943,7 +962,7 @@ function fetchOrders() {
                         <span onclick="toggleStatusDropdown(this)">${order.order_status}</span>
                         <select onchange="updateStatus(this)" style="display: none;">
                             <option value="order_confirmation" ${order.order_status === 'order_confirmation' ? 'selected' : ''}>Order Confirmation</option>
-                            <option value="baked" ${order.order_status === 'baked' ? 'selected' : ''}>Baked</option>
+                            <option value="Painting Ready" ${order.order_status === 'Painting Ready' ? 'selected' : ''}>Painting Ready</option>
                             <option value="shipped" ${order.order_status === 'shipped' ? 'selected' : ''}>Shipped</option>
                             <option value="delivered" ${order.order_status === 'delivered' ? 'selected' : ''}>Delivered</option>
                         </select>

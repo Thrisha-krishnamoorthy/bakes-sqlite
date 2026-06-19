@@ -253,7 +253,7 @@
                                 <div class="filter-dropdown" id="order_status-filter">
                                     <div class="filter-option" data-value="pending">Pending</div>
                                     <div class="filter-option" data-value="order confirmation">Order Confirmation</div>
-                                    <div class="filter-option" data-value="baked">Baked</div>
+                                    <div class="filter-option" data-value="Painting Ready">Painting Ready</div>
                                     <div class="filter-option" data-value="shipped">Shipped</div>
                                     <div class="filter-option" data-value="delivered">Delivered</div>
                                     <button class="clear-filter">Clear Filter</button>
@@ -274,6 +274,7 @@
                             <th data-sort="product_name">Product</th>
                             <th data-sort="quantity">Quantity</th>
                             <th data-sort="item_price">Item Price</th>
+                            <th data-sort="sizes">Sizes</th>
                         </tr>
                     </thead>
                     <tbody id="ordersTableBody">
@@ -519,7 +520,7 @@
                         <select onchange="updateStatus(this)" style="display: none;">
                             <option value="pending" ${orderStatus === 'pending' ? 'selected' : ''}>Pending</option>
                             <option value="order confirmation" ${orderStatus === 'order confirmation' ? 'selected' : ''}>Order Confirmation</option>
-                            <option value="baked" ${orderStatus === 'baked' ? 'selected' : ''}>Baked</option>
+                            <option value="Painting Ready" ${orderStatus === 'Painting Ready' ? 'selected' : ''}>Painting Ready</option>
                             <option value="shipped" ${orderStatus === 'shipped' ? 'selected' : ''}>Shipped</option>
                             <option value="delivered" ${orderStatus === 'delivered' ? 'selected' : ''}>Delivered</option>
                         </select>
@@ -536,7 +537,9 @@
                     <td>₹${order.advance_payment || '0.00'}</td>
                     <td>${order.product_name || ''}</td>
                     <td>${order.quantity || '0'}</td>
+                    
                     <td>₹${order.item_price || '0.00'}</td>
+                    <td>${order.sizes || ''}</td>
                 `;
                 tbody.appendChild(tr);
             });

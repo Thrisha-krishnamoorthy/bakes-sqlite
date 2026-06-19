@@ -84,7 +84,7 @@
                     <li><a href="orders.html">Orders</a></li>
                 </ul>
             </nav>
-            <button id="logoutBtn">Logout</button>
+            <button id="logoutBtn" onclick="localStorage.removeItem('adminLoggedIn'); window.location.href='index.html';">Logout</button>
         </div>
 
         <div class="dashboard-content">
@@ -115,9 +115,14 @@
                     <div class="form-group">
                         <label for="category">Category</label>
                         <select id="category" name="category" required>
-                            <option value="Pastries">Pastries</option>
-                            <option value="Artisan breads">Artisan Breads</option>
-                            <option value="Cookies & Treats">Cookies & Treats</option>
+                            <option value="Lakshmi">Lakshmi</option>
+                            <option value="Karthikeya">Karthikeya</option>
+                            <option value="Ganesha">Ganesha</option>
+                            <option value="Vishnu">Vishnu</option>
+                            <option value="Shiva">Shiva</option>
+                            <option value="Parvati">Parvati</option>
+                            <option value="Hanuman">Hanuman</option>
+                            
                         </select>
                     </div>
 
@@ -136,6 +141,11 @@
     </div>
 
     <script>
+        // Auth guard
+        if (localStorage.getItem('adminLoggedIn') !== 'true') {
+            window.location.href = 'index.html';
+        }
+
         document.getElementById('addProductForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
